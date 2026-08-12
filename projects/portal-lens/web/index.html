@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Portal Lens — gesture camera</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0d1117; color: #e6edf3;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header { width: 100%; max-width: 960px; padding: 14px 16px 8px; display: flex;
+           justify-content: space-between; align-items: center; }
+  h1 { font-size: 1.1rem; letter-spacing: -.01em; }
+  h1 .grad { background: linear-gradient(90deg,#58a6ff,#bc8cff,#f778ba);
+             -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #gesture { font-size: .8rem; color: #8b949e; min-width: 130px; text-align: right; }
+  #stage { position: relative; width: 100%; max-width: 960px; aspect-ratio: 4/3;
+           background: #010409; border: 1px solid #30363d; border-radius: 14px; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  video { display: none; }
+  #hint { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px;
+          align-items: center; justify-content: center; text-align: center;
+          background: rgba(1,4,9,.72); padding: 20px; transition: opacity .3s; }
+  #hint.hidden { opacity: 0; pointer-events: none; }
+  #hint .big { font-size: 2rem; }
+  #hint p { color: #c9d1d9; font-size: .95rem; max-width: 420px; }
+  #hint .keys { display: flex; gap: 18px; font-size: .78rem; color: #8b949e; flex-wrap: wrap; justify-content: center; }
+  #controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 14px 0 22px; }
+  button {
+    font: inherit; font-size: .9rem; cursor: pointer;
+    background: #21262d; color: #e6edf3; border: 1px solid #30363d;
+    border-radius: 999px; padding: .5rem 1.1rem; transition: .15s;
+  }
+  button:hover { border-color: #58a6ff; color: #58a6ff; }
+  button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  button.primary:hover { background: #388bfd; color: #fff; }
+  button.rec { background: #da3633; border-color: #da3633; color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  footer { color: #6e7681; font-size: .75rem; padding-bottom: 18px; }
+  footer a { color: #58a6ff; text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌀 <span class="grad">Portal Lens</span></h1>
+  <div id="gesture">gesture: —</div>
+</header>
+
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="hint">
+    <div class="big">✊ ✌️ ⏺️</div>
+    <p><b>Make a fist and drag</b> — the world bends like jelly.<br>
+       <b>Frame with both hands</b> — a portal opens inside.</p>
+    <button class="primary" id="btnStart">📷 Start camera</button>
+    <button id="btnDemo">🎬 Try demo pattern (no camera)</button>
+    <div class="keys">
+      <span>✊ fist = liquid warp</span><span>✌️✌️ two-hand frame = portal</span><span>⏺️ record = webm/mp4</span>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btnRecord" disabled>⏺️ Record</button>
+  <a id="download" style="display:none"></a>
+</div>
+<footer>Portal Lens · part of <a href="https://github.com/cafermutluozkan/Create-with-AI">Create with AI</a> · runs 100% in your browser</footer>
+
+<script type="module">
+const TEST = new URLSearchParams(location.search).has('test');
+const $ = s => document.querySelector(s);
+const canvas = $('#gl'), video = $('#cam'), hint = $('#hint'),
+      gestureEl = $('#gesture'), btnRecord = $('#btnRecord');
+
+/* ------------------------------------------------ state */
+const S = {
+  source: null,            // video | demo canvas
+  running: false,
+  hands: [],               // latest landmark sets (normalized 0..1, x mirrored)
+  grab: { active:false, ax:.5, ay:.5, dx:0, dy:0, tx:0, ty:0, fade:0 },
+  portal: { on:false, q:[[0,0],[0,0],[0,0],[0,0]], fade:0 },
+  gesture: '—',
+  frames: 0, t0: performance.now(),
+};
+window.__STATE__ = S;
+window.__READY__ = false;
+window.render_state_to_text = () =>
+  `gesture=${S.gesture} grab=${S.grab.active} drag=(${S.grab.dx.toFixed(3)},${S.grab.dy.toFixed(3)}) ` +
+  `portal=${S.portal.fade.toFixed(2)} frames=${S.frames} running=${S.running}`;
+
+/* ------------------------------------------------ WebGL setup */
+const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
+const VERT = `
+attribute vec2 p; varying vec2 v_uv;
+void main(){ v_uv = p*0.5+0.5; v_uv.x = 1.0 - v_uv.x; gl_Position = vec4(p,0.,1.); }`;
+const FRAG = `
+precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D tex;
+uniform float time;
+uniform vec2 grab; uniform vec2 drag; uniform float warpFade;
+uniform vec2 pq[4]; uniform float portalFade;
+
+float segDist(vec2 p, vec2 a, vec2 b){
+  vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);
+  return length(pa-ba*h);
+}
+float side(vec2 p, vec2 a, vec2 b){ return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x); }
+bool inQuad(vec2 p){
+  float s0=side(p,pq[0],pq[1]), s1=side(p,pq[1],pq[2]),
+        s2=side(p,pq[2],pq[3]), s3=side(p,pq[3],pq[0]);
+  bool allPos = s0>=0.&&s1>=0.&&s2>=0.&&s3>=0.;
+  bool allNeg = s0<=0.&&s1<=0.&&s2<=0.&&s3<=0.;
+  return allPos||allNeg;
+}
+vec3 hueShift(vec3 c, float a){
+  const vec3 k = vec3(0.57735);
+  float ca = cos(a);
+  return c*ca + cross(k,c)*sin(a) + k*dot(k,c)*(1.0-ca);
+}
+void main(){
+  vec2 uv = v_uv;
+  /* liquid warp: bend space around the grab point */
+  float ad = distance(uv, grab);
+  float fall = exp(-ad*ad/(warpFade>0.001?0.045:1.0));
+  uv -= drag * fall * warpFade;
+
+  vec3 col = texture2D(tex, uv).rgb;
+
+  /* portal window */
+  if(portalFade > 0.01){
+    vec2 c = (pq[0]+pq[1]+pq[2]+pq[3])*0.25;
+    float dMin = min(min(segDist(uv,pq[0],pq[1]),segDist(uv,pq[1],pq[2])),
+                     min(segDist(uv,pq[2],pq[3]),segDist(uv,pq[3],pq[0])));
+    if(inQuad(uv)){
+      vec2 puv = c + (uv-c)*0.92;                 // slight zoom inside
+      vec3 pc = texture2D(tex, puv).rgb;
+      pc = hueShift(pc, 2.1)*(1.18);              // otherworldly tint
+      pc += vec3(0.06*sin(time*3.0 + (uv.x+uv.y)*40.0));   // shimmer
+      col = mix(col, pc, portalFade);
+    }
+    float dash = step(0.5, fract(dMin*0.0 + (uv.x+uv.y)*22.0 - time*2.0));
+    vec3 borderCol = mix(vec3(1.0), vec3(0.42,0.72,1.0), dash);
+    col = mix(col, borderCol, portalFade * smoothstep(0.006,0.002,dMin));
+    for(int i=0;i<4;i++){
+      float cd = distance(uv, pq[i]);
+      float pulse = 0.010 + 0.004*sin(time*4.0+float(i));
+      col = mix(col, vec3(0.75,0.55,1.0), portalFade*smoothstep(pulse, pulse*0.4, cd));
+    }
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function shader(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+gl.linkProgram(prog); gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const locP = gl.getAttribLocation(prog,'p');
+gl.enableVertexAttribArray(locP); gl.vertexAttribPointer(locP,2,gl.FLOAT,false,0,0);
+const U = Object.fromEntries(['tex','time','grab','drag','warpFade','pq','portalFade']
+  .map(n=>[n, gl.getUniformLocation(prog,n)]));
+const tex0 = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex0);
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+[gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
+[gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR));
+
+/* ------------------------------------------------ demo pattern source (also used in ?test=1) */
+const demo = document.createElement('canvas'); demo.width = 960; demo.height = 720;
+const dctx = demo.getContext('2d');
+function paintDemo(t){
+  const g = dctx.createLinearGradient(0,0,960,720);
+  g.addColorStop(0, `hsl(${(t*20)%360},70%,42%)`);
+  g.addColorStop(1, `hsl(${(t*20+120)%360},70%,30%)`);
+  dctx.fillStyle = g; dctx.fillRect(0,0,960,720);
+  for(let i=0;i<9;i++){
+    dctx.beginPath();
+    dctx.arc(480+Math.sin(t*.7+i*1.3)*320, 360+Math.cos(t*.9+i*1.7)*220,
+             34+i*4, 0, 7);
+    dctx.fillStyle = `hsla(${(i*40+t*30)%360},90%,62%,.85)`; dctx.fill();
+  }
+  dctx.fillStyle = 'rgba(255,255,255,.9)'; dctx.font = 'bold 64px system-ui';
+  dctx.textAlign='center'; dctx.fillText('PORTAL LENS', 480, 376);
+}
+
+/* ------------------------------------------------ synthetic landmarks for ?test=1 */
+function syntheticHands(t){
+  const cx=.5+Math.cos(t*.8)*.18, cy=.5+Math.sin(t*1.1)*.14;
+  const mk=(px,py)=>[px,py];
+  // realistic fist: wrist far below, tips curled toward the wrist, pips further out
+  const wrist=mk(cx,cy+.18), palm=mk(cx,cy+.05);
+  const fist=[wrist];
+  for(let i=1;i<21;i++){
+    const isTip=[8,12,16,20].includes(i);
+    const off=isTip?0.10:0.14;                    // pips sit farther from wrist than tips
+    fist[i]=mk(palm[0]+Math.cos(i*1.7)*0.04, wrist[1]-off);
+  }
+  fist[9]=mk(cx,cy+.02); // middle mcp = grab point
+  if((t%8)<4.5) return [fist];                    // 4.5s fist-drag
+  const openHand=(wx,wy)=>{                       // spread hand: no curled fingers
+    const w=mk(wx,wy), h=[w];
+    for(let i=1;i<21;i++) h[i]=mk(wx+Math.cos(i*1.7)*0.05, wy-([6,10,14,18].includes(i)?0.16:0.30));
+    return h;
+  };
+  const f1=openHand(.30,.80), f2=openHand(.70,.80);
+  f1[4]=mk(.30,.46); f1[8]=mk(.335,.51);          // hand1 frame corner (tips ~0.06 apart)
+  f2[4]=mk(.70,.46); f2[8]=mk(.665,.51);          // hand2 frame corner
+  return [f1,f2];                                 // then portal phase
+}
+
+/* ------------------------------------------------ MediaPipe (real mode only) */
+let landmarker=null, lastVideoTime=-1;
+async function initLandmarker(){
+  const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+  const files = await vision.FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  landmarker = await vision.HandLandmarker.createFromOptions(files, {
+    baseOptions:{ modelAssetPath:
+      'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+      delegate:'GPU' },
+    runningMode:'VIDEO', numHands:2 });
+}
+function detectHands(){
+  if(!landmarker || video.readyState<2 || video.currentTime===lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const res = landmarker.detectForVideo(video, performance.now());
+  S.hands = (res.landmarks||[]).map(h=>h.map(l=>[1-l.x, l.y])); // mirror x
+}
+
+/* ------------------------------------------------ gesture reading */
+const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function readGestures(){
+  const H=S.hands;
+  let fistHand=null, framePts=null;
+  for(const h of H){
+    const wrist=h[0]; let curled=0;
+    for(const [tip,pip] of [[8,6],[12,10],[16,14],[20,18]])
+      if(d2(h[tip],wrist) < d2(h[pip],wrist)*1.05) curled++;
+    if(curled>=3) fistHand=h;
+  }
+  const corners=[];
+  for(const h of H) if(d2(h[4],h[8])<0.085) corners.push([h[4],h[8]]);
+  if(corners.length===2 && !fistHand)
+    framePts=[corners[0][0],corners[0][1],corners[1][1],corners[1][0]];
+
+  /* state: warp */
+  if(fistHand){
+    const gx=fistHand[9][0], gy=fistHand[9][1];
+    if(!S.grab.active){ S.grab.active=true; S.grab.ax=gx; S.grab.ay=gy; S.grab.dx=0; S.grab.dy=0; }
+    else { S.grab.tx=gx-S.grab.ax; S.grab.ty=gy-S.grab.ay; }
+    S.grab.fade=Math.min(1,S.grab.fade+.12);
+  } else {
+    S.grab.active=false; S.grab.tx=0; S.grab.ty=0;
+    S.grab.fade*=0.94;
+  }
+  S.grab.dx+= (S.grab.tx-S.grab.dx)*.25; S.grab.dy+= (S.grab.ty-S.grab.dy)*.25;
+
+  /* state: portal */
+  if(framePts){
+    const lerp=(a,b,t)=>a+(b-a)*t;
+    for(let i=0;i<4;i++){ S.portal.q[i][0]=lerp(S.portal.q[i][0],framePts[i][0],.3);
+                          S.portal.q[i][1]=lerp(S.portal.q[i][1],framePts[i][1],.3); }
+    S.portal.fade=Math.min(1,S.portal.fade+.1);
+  } else S.portal.fade*=0.92;
+  const maxDrag=Math.hypot(S.grab.dx,S.grab.dy)*(S.grab.fade);
+  S.gesture = S.portal.fade>.5?'✌️ portal open'
+            : S.portal.fade>.1?'✌️ portal closing'
+            : maxDrag>.02?'✊ liquid warp'
+            : S.grab.active?'✊ grab'
+            : H.length? '🖐 tracking':'—';
+  gestureEl.textContent='gesture: '+S.gesture;
+}
+
+/* ------------------------------------------------ render loop */
+function sizeCanvas(){
+  const w=S.source? (S.source.videoWidth||S.source.width):960;
+  const h=S.source? (S.source.videoHeight||S.source.height):720;
+  canvas.width=w; canvas.height=h; gl.viewport(0,0,w,h);
+}
+function frame(){
+  const t=(performance.now()-S.t0)/1000;
+  if(S.running){
+    if(TEST){ S.hands = syntheticHands(t); paintDemo(t); }
+    else if(S.source===demo) paintDemo(t);
+    else detectHands();
+    readGestures();
+
+    sizeCanvas();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,S.source);
+    gl.uniform1i(U.tex,0);
+    gl.uniform1f(U.time,t);
+    gl.uniform2f(U.grab,S.grab.ax+S.grab.dx*0,S.grab.ay);   // anchor where the fist landed
+    gl.uniform2f(U.drag,S.grab.dx,S.grab.dy);
+    gl.uniform1f(U.warpFade,S.grab.fade);
+    gl.uniform2fv(U.pq,S.portal.q.flat());
+    gl.uniform1f(U.portalFade,S.portal.fade);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    S.frames++;
+    if(!window.__READY__) window.__READY__=true;
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------------------------ camera & controls */
+$('#btnStart').onclick = async ()=>{
+  try{
+    if(!TEST) await initLandmarker();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:'user', width:{ideal:960}, height:{ideal:720} }, audio:false });
+    video.srcObject=stream; await video.play();
+    S.source=video; S.running=true; hint.classList.add('hidden');
+    btnRecord.disabled=false;
+  }catch(e){ alert('Camera error: '+e.message); }
+};
+$('#btnDemo').onclick = async ()=>{
+  if(!TEST) await initLandmarker().catch(()=>{});   // demo pattern still fine without it
+  S.source=demo; S.running=true; hint.classList.add('hidden');
+  btnRecord.disabled=false;
+};
+
+/* ------------------------------------------------ recording */
+let rec=null, chunks=[];
+btnRecord.onclick = ()=>{
+  if(rec && rec.state==='recording'){ rec.stop(); return; }
+  const stream = canvas.captureStream(30);
+  const mime = ['video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  rec = new MediaRecorder(stream,{mimeType:mime||undefined});
+  chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=()=>{
+    const ext=mime.includes('mp4')?'mp4':'webm';
+    const a=$('#download');
+    a.href=URL.createObjectURL(new Blob(chunks,{type:mime}));
+    a.download=`portal-lens.${ext}`; a.click();
+    btnRecord.textContent='⏺️ Record'; btnRecord.classList.remove('rec');
+  };
+  rec.start(); btnRecord.textContent='⏹️ Stop & save'; btnRecord.classList.add('rec');
+};
+
+/* ------------------------------------------------ test-mode boot */
+if(TEST){ S.source=demo; S.running=true; hint.classList.add('hidden'); btnRecord.disabled=false; }
+requestAnimationFrame(frame);
+window.step = ms => new Promise(r=>setTimeout(r,ms));   // deterministic-ish stepper for tests
+</script>
+</body>
+</html>

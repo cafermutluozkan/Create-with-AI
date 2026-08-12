@@ -18,7 +18,7 @@ No paid servers. No lock-in. Fork it, learn from it, build on it.
 
 | Project | What it does | 🌐 Web | 📓 Notebook | 💻 Local |
 |---|---|---|---|---|
-| 🖐️ **Finger Frame AI** | Make a finger-frame gesture on camera — an AI-generated world appears inside the frame | *coming soon* | *coming soon* | *coming soon* |
+| 🌀 **Portal Lens** | A camera that speaks gestures — fist = liquid warp, two-hand frame = portal window, one-tap recording | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/) | *coming soon* | *coming soon* |
 
 > More projects on the way. Got an idea? [Open an issue](../../issues) or send a PR!
 
