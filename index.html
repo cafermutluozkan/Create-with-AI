@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create with AI — run AI anywhere</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #0d1117; color: #e6edf3;
+    line-height: 1.6; min-height: 100vh;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  header { text-align: center; margin-bottom: 3rem; }
+  h1 { font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: -.02em; }
+  h1 .grad { background: linear-gradient(90deg,#58a6ff,#bc8cff,#f778ba);
+             -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { color: #8b949e; margin-top: .75rem; font-size: 1.05rem; }
+  .doors { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 1rem; margin: 2.5rem 0; }
+  .door { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.25rem; }
+  .door h3 { font-size: 1rem; margin-bottom: .4rem; }
+  .door p { color: #8b949e; font-size: .88rem; }
+  h2 { margin: 2.5rem 0 1rem; font-size: 1.3rem; }
+  .project { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+             padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+  .project h3 { font-size: 1.1rem; }
+  .project p { color: #8b949e; font-size: .92rem; margin: .4rem 0 .9rem; }
+  .badges { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .badge { font-size: .82rem; padding: .35rem .8rem; border-radius: 999px;
+           text-decoration: none; border: 1px solid #30363d; color: #c9d1d9;
+           background: #21262d; transition: .15s; }
+  .badge:hover { border-color: #58a6ff; color: #58a6ff; }
+  .badge.soon { opacity: .45; pointer-events: none; }
+  footer { text-align: center; color: #6e7681; font-size: .85rem; margin-top: 3.5rem; }
+  footer a { color: #58a6ff; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎨 <span class="grad">Create with AI</span></h1>
+    <p class="tagline">AI projects you can run anywhere — browser, free GPU notebook, or your own PC. Even on your phone.</p>
+  </header>
+
+  <div class="doors">
+    <div class="door"><h3>🌐 Web Demo</h3><p>Runs right in your browser via MediaPipe, Transformers.js, ONNX &amp; WebGPU. Free &amp; instant.</p></div>
+    <div class="door"><h3>📓 Notebook</h3><p>Heavy models on free Kaggle / Colab / Lightning AI GPUs. One click, zero setup.</p></div>
+    <div class="door"><h3>💻 Local</h3><p>Python CLI for batch work, offline use and full privacy on your own machine.</p></div>
+  </div>
+
+  <h2>🚀 Projects</h2>
+
+  <div class="project">
+    <h3>🖐️ Finger Frame AI</h3>
+    <p>Make a finger-frame gesture on camera — an AI-generated world appears inside the frame. Live tracking in the browser, free-GPU restyle in a notebook.</p>
+    <div class="badges">
+      <span class="badge soon">🌐 Web Demo — coming soon</span>
+      <span class="badge soon">📓 Notebook — coming soon</span>
+      <span class="badge soon">💻 Local CLI — coming soon</span>
+    </div>
+  </div>
+
+  <div class="project">
+    <h3>➕ Your project here?</h3>
+    <p>This is an open collection. Fork the repo, copy a template, and ship your own three-door AI project.</p>
+    <div class="badges">
+      <a class="badge" href="https://github.com/cafermutluozkan/Create-with-AI">⭐ Star on GitHub</a>
+      <a class="badge" href="https://github.com/cafermutluozkan/free-ai-notebooks">📓 Free AI Notebooks</a>
+    </div>
+  </div>
+
+  <footer>
+    Built with ❤️ by <a href="https://github.com/cafermutluozkan">@cafermutluozkan</a> · MIT License ·
+    Hosted free on GitHub Pages
+  </footer>
+</div>
+</body>
+</html>

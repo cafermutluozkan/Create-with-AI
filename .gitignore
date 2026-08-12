@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Media / inputs / outputs (personal footage stays local)
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+!examples/**
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env / secrets
+.env
+*.key
