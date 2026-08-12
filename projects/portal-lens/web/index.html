@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Portal Lens — gesture camera</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -43,6 +44,13 @@
   button:disabled { opacity: .4; cursor: default; }
   footer { color: #6e7681; font-size: .75rem; padding-bottom: 18px; }
   footer a { color: #58a6ff; text-decoration: none; }
+  #qrOverlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+               background: rgba(1,4,9,.85); z-index: 50; flex-direction: column; gap: 14px; }
+  #qrOverlay.open { display: flex; }
+  #qrBox { background: #fff; padding: 18px; border-radius: 16px; }
+  #qrBox svg { display: block; width: 240px; height: 240px; }
+  #qrOverlay p { color: #c9d1d9; font-size: .9rem; text-align: center; max-width: 300px; }
+  #qrUrl { color: #58a6ff; font-size: .75rem; word-break: break-all; text-align: center; max-width: 320px; }
 </style>
 </head>
 <body>
@@ -68,7 +76,15 @@
 
 <div id="controls">
   <button id="btnRecord" disabled>⏺️ Record</button>
+  <button id="btnQR">📱 Open on phone</button>
   <a id="download" style="display:none"></a>
+</div>
+
+<div id="qrOverlay">
+  <div id="qrBox"></div>
+  <p>Scan with your phone's camera —<br>the demo opens right there 📱</p>
+  <div id="qrUrl"></div>
+  <button id="btnQRClose">✕ Close</button>
 </div>
 <footer>Portal Lens · part of <a href="https://github.com/cafermutluozkan/Create-with-AI">Create with AI</a> · runs 100% in your browser</footer>
 
@@ -346,6 +362,20 @@ btnRecord.onclick = ()=>{
   };
   rec.start(); btnRecord.textContent='⏹️ Stop & save'; btnRecord.classList.add('rec');
 };
+
+/* ------------------------------------------------ QR: open this page on a phone */
+$('#btnQR').onclick = ()=>{
+  const url = location.origin + location.pathname;   // strip ?test etc.
+  const box = $('#qrBox'); box.innerHTML = '';
+  try{
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  }catch(e){ box.textContent = url; }
+  $('#qrUrl').textContent = url;
+  $('#qrOverlay').classList.add('open');
+};
+$('#btnQRClose').onclick = ()=> $('#qrOverlay').classList.remove('open');
+$('#qrOverlay').onclick = e=>{ if(e.target.id==='qrOverlay') $('#qrOverlay').classList.remove('open'); };
 
 /* ------------------------------------------------ test-mode boot */
 if(TEST){ S.source=demo; S.running=true; hint.classList.add('hidden'); btnRecord.disabled=false; }

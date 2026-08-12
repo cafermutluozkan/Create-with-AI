@@ -18,7 +18,21 @@ No paid servers. No lock-in. Fork it, learn from it, build on it.
 
 | Project | What it does | 🌐 Web | 📓 Notebook | 💻 Local |
 |---|---|---|---|---|
-| 🌀 **Portal Lens** | A camera that speaks gestures — fist = liquid warp, two-hand frame = portal window, one-tap recording | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/) | *coming soon* | *coming soon* |
+| 🌀 **Portal Lens** | A camera that speaks gestures — fist = liquid warp, two-hand frame = portal window, one-tap recording, 📱 QR hand-off to phone | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/) | *coming soon* | *coming soon* |
+| ✨ **Particle Orb** | Control 20k glowing particles with your bare hand — open palm pushes, fist pulls. Sphere/heart/cube/spiral shapes | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/particle-orb/web/) | — | — |
+| 🧊 **Face Parallax Wallpaper** | Multi-layer 3D scene that parallaxes with your head movement | *files incoming* | — | — |
+
+> 💡 Every demo has a **📱 Open on phone** QR button — scan it on desktop, play on mobile. No typing URLs.
+
+## 🗺️ Roadmap — what's next
+
+| # | Project / feature | Status |
+|---|---|---|
+| 1 | 🌀 **Portal Lens v1.1** — 🤏 Time Scrape, 🖐️ Depth Burst, 🎤 Sound Paint modes | planned |
+| 2 | 🔦 **Upside Down Cam** — Stranger-Things-style portal: your room decays into the Upside Down (vines, spores, red lightning) when you step in front | concept |
+| 3 | 📓 **Portal Restyle notebook** — free-GPU video-to-video (LTX-Video / Wan2.1) for Portal Lens clips | planned |
+| 4 | 🧊 **Face Parallax Wallpaper** — finish missing files | waiting files |
+| 5 | 🎭 **AI Photobooth** — browser face filters + notebook-grade style transfer | idea |
 
 > More projects on the way. Got an idea? [Open an issue](../../issues) or send a PR!
 

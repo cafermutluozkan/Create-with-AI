@@ -16,6 +16,8 @@ Inspired by (but not a copy of) the finger-frame concept. Portal Lens goes furth
 | 🖐️ **Open palm** | **Depth Burst** — pin-art / 3D particles leap out *(v1.1)* | Depth + gesture combo, first |
 | 🎤 **Voice (bonus)** | **Sound Paint** — your voice recolors the scene *(v1.1)* | Audio-reactive shader |
 | ⏺️ | **Record & Share** — one-tap MP4/WebM export, TikTok/Reels ready | The viral engine |
+| 📱 | **Open on phone** — QR button on desktop, scan & play on mobile | Zero friction |
+| 📱 | **Open on phone** — QR button on desktop, scan & play on mobile | Zero friction |
 
 ## The three doors
 
