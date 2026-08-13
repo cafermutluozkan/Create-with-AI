@@ -313,6 +313,47 @@
             padding: 10px 30px; border: 2px solid #ffaa33; background: transparent;
             color: #ffaa33; border-radius: 25px; cursor: pointer; font-size: 14px;
         }
+
+        /* ---- hand cursor dot + camera preview ---- */
+        #handDot {
+            position: absolute; width: 26px; height: 26px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,.95), rgba(255,170,51,.55) 45%, transparent 70%);
+            pointer-events: none; z-index: 9; transform: translate(-50%,-50%);
+            display: none; transition: box-shadow .2s;
+        }
+        #handDot.fist { box-shadow: 0 0 30px 12px rgba(255,51,51,.55); }
+        #handDot.open { box-shadow: 0 0 30px 12px rgba(0,210,255,.45); }
+        #videoElement {
+            position: absolute; bottom: 70px; right: 14px; width: 150px;
+            border-radius: 10px; border: 1px solid rgba(255,170,51,.4);
+            transform: scaleX(-1); opacity: .75; z-index: 9; display: none;
+        }
+
+        /* ---- mobile & small screens ---- */
+        @media (max-width: 768px) {
+            #status-indicator { font-size: 18px; }
+            #gesture-info { font-size: 11px; }
+            #start-screen h1 { font-size: 26px; padding: 0 12px; text-align: center; }
+            .instruction-box { padding: 18px; margin: 12px; max-width: 92vw; }
+            .instruction-item { font-size: 14px; margin: 10px 0; }
+            .instruction-icon { width: 38px; height: 38px; font-size: 18px; margin-right: 12px; }
+            #start-btn { padding: 14px 36px; font-size: 17px; }
+            #controls-panel {
+                top: auto; bottom: 96px; right: 10px; left: 10px;
+                min-width: 0; max-height: 42vh; overflow-y: auto; display: none;
+            }
+            .toggle-panel { top: 12px; right: 12px; }
+            #qr-btn { top: 56px; right: 12px; }
+            #fps-counter { top: 12px; left: 12px; font-size: 10px; }
+            #shape-selector {
+                bottom: 14px; padding: 8px 12px; gap: 8px; flex-wrap: wrap;
+                justify-content: center; max-width: 94vw; border-radius: 18px;
+            }
+            .shape-btn { padding: 7px 12px; font-size: 11px; }
+            #videoElement { width: 96px; bottom: 64px; right: 10px; }
+            #brand { display: none; }
+        }
+        @media (pointer: coarse) { body { cursor: default; } }
     </style>
 </head>
 
@@ -321,8 +362,8 @@
     <div id="fps-counter">FPS: --</div>
 
     <div id="status-container">
-        <div id="status-indicator">STARTING CAMERA...</div>
-        <div id="gesture-info">System initializing</div>
+        <div id="status-indicator">PRESS START 🚀</div>
+        <div id="gesture-info">hand-tracked particle playground</div>
     </div>
 
     <div class="toggle-panel" onclick="toggleControls()">⚙ SETTINGS</div>
@@ -403,13 +444,14 @@
     </div>
 
     <div id="shape-selector">
-        <button class="shape-btn active" onclick="setShape('sphere')">🌐 Sphere</button>
-        <button class="shape-btn" onclick="setShape('heart')">❤️ Heart</button>
-        <button class="shape-btn" onclick="setShape('cube')">📦 Cube</button>
-        <button class="shape-btn" onclick="setShape('spiral')">🌀 Spiral</button>
+        <button class="shape-btn active" onclick="setShape('sphere', this)">🌐 Sphere</button>
+        <button class="shape-btn" onclick="setShape('heart', this)">❤️ Heart</button>
+        <button class="shape-btn" onclick="setShape('cube', this)">📦 Cube</button>
+        <button class="shape-btn" onclick="setShape('spiral', this)">🌀 Spiral</button>
     </div>
 
     <div id="brand">✨ Particle Orb — <a href="https://github.com/cafermutluozkan/Create-with-AI">Create with AI</a></div>
+    <div id="handDot"></div>
 
     <div id="qrOverlay">
         <div id="qrBox"></div>
@@ -538,10 +580,11 @@
             return texture;
         }
 
-        window.setShape = function (shape) {
+        window.setShape = function (shape, el) {
             currentShape = shape;
             document.querySelectorAll('.shape-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
+            if (el) el.classList.add('active');
+            else document.querySelector(`.shape-btn[onclick*="${shape}"]`)?.classList.add('active');
 
             let newPositions;
             switch (shape) {
@@ -711,6 +754,13 @@
                     handPosition.copy(smoothHandPos);
                     handMesh.position.copy(handPosition);
 
+                    // on-screen hand cursor dot
+                    const dot = document.getElementById('handDot');
+                    dot.style.display = 'block';
+                    dot.style.left = ((0.5 - smoothHandPos.x / 250) * 100) + '%';
+                    dot.style.top = ((0.5 - smoothHandPos.y / 180) * 100) + '%';
+                    dot.className = isFist ? 'fist' : 'open';
+
                     const wrist = lm[0];
                     const fingerTips = [lm[4], lm[8], lm[12], lm[16], lm[20]];
                     const fingerMids = [lm[3], lm[7], lm[11], lm[15], lm[19]];
@@ -753,6 +803,7 @@
                 } else {
                     handPosition.set(9999, 9999, 9999);
                     fistConfidence *= 0.8;
+                    document.getElementById('handDot').style.display = 'none';
                     statusDiv.innerText = "🔍 SEARCHING FOR HAND";
                     statusDiv.style.color = "#ffaa33";
                     gestureInfo.innerText = "Show your hand to the camera";
@@ -769,6 +820,7 @@
                 });
                 videoElement.srcObject = stream;
                 await videoElement.play();
+                videoElement.style.display = 'block';   // small mirrored preview
 
                 const cam = new Camera(videoElement, {
                     onFrame: async () => {
@@ -780,7 +832,10 @@
                 cam.start();
             } catch (err) {
                 console.error("Camera access error:", err);
-                alert("Camera access denied. Please check camera permissions in browser settings.");
+                statusDiv.innerText = "❌ CAMERA BLOCKED";
+                statusDiv.style.color = "#ff3333";
+                gestureInfo.innerText = "Allow camera permission and tap START again";
+                document.getElementById('start-screen').style.display = 'flex';
             }
         }
 
@@ -866,7 +921,14 @@
 
         // Start button handler
         document.getElementById('start-btn').addEventListener('click', () => {
+            // lighter default on phones/tablets
+            if (matchMedia('(pointer: coarse)').matches && CONFIG.count > 10000) {
+                CONFIG.count = 10000;
+                document.getElementById('countSlider').value = 10000;
+                document.getElementById('countValue').textContent = 10000;
+            }
             document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('status-indicator').textContent = '🔍 SEARCHING FOR HAND';
             initThree();
             initMediaPipe();
         });

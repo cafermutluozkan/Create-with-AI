@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3D Parallax Wallpaper - Face Tracking</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
 <body>
     <!-- Loading Screen -->
@@ -28,6 +29,7 @@
     <div id="control-panel" class="panel">
         <div class="panel-header">
             <h2>⚙️ Controls</h2>
+            <button id="qr-btn" class="btn-icon" title="Open on phone" style="width:auto;padding:0 10px;font-size:12px">📱</button>
             <button id="toggle-panel" class="btn-icon">−</button>
         </div>
 
@@ -128,7 +130,28 @@
         <p id="face-status" style="color: #ff6666;">⚪ Waiting for face detection...</p>
     </div>
 
+    <!-- QR Overlay -->
+    <div id="qrOverlay" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(0,0,0,.88);z-index:2000">
+        <div id="qrBox" style="background:#fff;padding:18px;border-radius:16px"></div>
+        <p style="color:rgba(255,255,255,.8);font-size:15px;text-align:center">Scan with your phone's camera —<br>the wallpaper opens right there 📱</p>
+        <div id="qrUrl" style="color:#4fc3f7;font-size:12px;word-break:break-all;max-width:340px;text-align:center"></div>
+        <button id="btnQRClose" class="btn-primary">✕ Close</button>
+    </div>
+
     <!-- Scripts -->
+    <script>
+    document.getElementById('qr-btn').onclick = function(){
+        var url = location.origin + location.pathname;
+        var box = document.getElementById('qrBox'); box.innerHTML = '';
+        try { var qr = qrcode(0,'M'); qr.addData(url); qr.make();
+              box.innerHTML = qr.createSvgTag({cellSize:6, margin:0, scalable:true}); }
+        catch(e){ box.textContent = url; }
+        document.getElementById('qrUrl').textContent = url;
+        document.getElementById('qrOverlay').style.display = 'flex';
+    };
+    document.getElementById('btnQRClose').onclick = function(){ document.getElementById('qrOverlay').style.display='none'; };
+    document.getElementById('qrOverlay').onclick = function(e){ if(e.target.id==='qrOverlay') this.style.display='none'; };
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>

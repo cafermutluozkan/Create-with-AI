@@ -163,11 +163,11 @@ void main(){
     }
     float dash = step(0.5, fract(dMin*0.0 + (uv.x+uv.y)*22.0 - time*2.0));
     vec3 borderCol = mix(vec3(1.0), vec3(0.42,0.72,1.0), dash);
-    col = mix(col, borderCol, portalFade * smoothstep(0.006,0.002,dMin));
+    col = mix(col, borderCol, portalFade * (1.0 - smoothstep(0.002,0.006,dMin)));
     for(int i=0;i<4;i++){
       float cd = distance(uv, pq[i]);
       float pulse = 0.010 + 0.004*sin(time*4.0+float(i));
-      col = mix(col, vec3(0.75,0.55,1.0), portalFade*smoothstep(pulse, pulse*0.4, cd));
+      col = mix(col, vec3(0.75,0.55,1.0), portalFade*(1.0 - smoothstep(pulse*0.4, pulse, cd)));
     }
   }
   gl_FragColor = vec4(col, 1.0);
