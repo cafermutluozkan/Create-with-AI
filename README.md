@@ -21,6 +21,8 @@ No paid servers. No lock-in. Fork it, learn from it, build on it.
 | 🌀 **Portal Lens** | A camera that speaks gestures — fist = liquid warp, two-hand frame = portal window, one-tap recording, 📱 QR hand-off to phone | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/) | *coming soon* | *coming soon* |
 | ✨ **Particle Orb** | Control 20k glowing particles with your bare hand — open palm pushes, fist pulls. Sphere/heart/cube/spiral shapes | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/particle-orb/web/) | — | — |
 | 🔦 **Upside Down Cam** | Raise both hands — your world decays into the Upside Down: creeping vines, drifting spores, red lightning. Wave to escape | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/upside-down-cam/web/) | — | — |
+| 🖐️ **Avatar Hands** | Each fingertip channels an element — 🔥 fire, ⚡ lightning, 💧 water, ❄️ ice, 🌿 nature | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/avatar-hands/web/) | — | — |
+| 🎨 **AI Restyle** | Upload a clip, get it back as anime/claymation/3D — Wan2.1-VACE video-to-video | — | [Kaggle/Colab](projects/ai-restyle/notebook/ai-restyle.ipynb) | — |
 | 🧊 **Face Parallax Wallpaper** | Multi-layer 3D wireframe room that parallaxes with your head movement | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/face-parallax-wallpaper/web/) | — | — |
 
 > 💡 Every demo has a **📱 Open on phone** QR button — scan it on desktop, play on mobile. No typing URLs.
@@ -30,9 +32,9 @@ No paid servers. No lock-in. Fork it, learn from it, build on it.
 | # | Project / feature | Status |
 |---|---|---|
 | 1 | 🌀 **Portal Lens v1.1** — 🤏 Time Scrape, 🖐️ Depth Burst, 🎤 Sound Paint modes | planned |
-| 2 | 🔦 **Upside Down Cam v1.1** — 🎬 clip-based mode + 📓 AI restyle notebook (Vecna-grade decay via free-GPU video-to-video) | v0.1 live ✅ |
-| 3 | 📓 **Portal Restyle notebook** — free-GPU video-to-video (LTX-Video / Wan2.1) for Portal Lens clips | planned |
-| 4 | 🧊 **Face Parallax Wallpaper** — polish & mobile tuning | live ✅ |
+| 2 | 🔦 **Upside Down Cam v1.1** — 🎬 clip mode + restyle via AI Restyle notebook | v0.1 live ✅ |
+| 3 | 🎨 **AI Restyle notebook** — VACE video-to-video on free GPU | live ✅ (field-test pending) |
+| 4 | 🖐️ **Avatar Hands v1.1** — gesture-switch elements, two-hand combos | v0.1 live ✅ |
 | 5 | 🎭 **AI Photobooth** — browser face filters + notebook-grade style transfer | idea |
 
 > More projects on the way. Got an idea? [Open an issue](../../issues) or send a PR!

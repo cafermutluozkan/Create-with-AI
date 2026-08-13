@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Avatar Hands — elemental fingertips | Create with AI</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #07080d; color: #e6edf3;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header { width: 100%; max-width: 960px; padding: 14px 16px 8px; display: flex;
+           justify-content: space-between; align-items: center; }
+  h1 { font-size: 1.1rem; letter-spacing: -.01em; }
+  h1 .grad { background: linear-gradient(90deg,#fb923c,#facc15,#38bdf8,#4ade80);
+             -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #mode { font-size: .8rem; color: #8b949e; min-width: 150px; text-align: right; }
+  #stage { position: relative; width: 100%; max-width: 960px; aspect-ratio: 4/3;
+           background: #010409; border: 1px solid #262d3a; border-radius: 14px; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  video { display: none; }
+  #hint { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px;
+          align-items: center; justify-content: center; text-align: center;
+          background: rgba(1,4,9,.78); padding: 20px; transition: opacity .3s; }
+  #hint.hidden { opacity: 0; pointer-events: none; }
+  #hint .big { font-size: 2rem; }
+  #hint p { color: #c9d1d9; font-size: .95rem; max-width: 440px; }
+  #hint .keys { display: flex; gap: 14px; font-size: .78rem; color: #8b949e; flex-wrap: wrap; justify-content: center; }
+  #legend { position: absolute; left: 12px; bottom: 12px; z-index: 5;
+            background: rgba(7,8,13,.72); border: 1px solid #262d3a; border-radius: 12px;
+            padding: 10px 14px; font-size: .78rem; line-height: 1.7; pointer-events: none; }
+  #controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 14px 0 22px; }
+  button {
+    font: inherit; font-size: .9rem; cursor: pointer;
+    background: #1a1f2b; color: #e6edf3; border: 1px solid #30363d;
+    border-radius: 999px; padding: .5rem 1.1rem; transition: .15s;
+  }
+  button:hover { border-color: #facc15; color: #facc15; }
+  button.primary { background: #b45309; border-color: #b45309; color: #fff; }
+  button.primary:hover { background: #d97706; color: #fff; }
+  button.rec { background: #da3633; border-color: #da3633; color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  footer { color: #6e7681; font-size: .75rem; padding-bottom: 18px; }
+  footer a { color: #38bdf8; text-decoration: none; }
+  #qrOverlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+               background: rgba(1,4,9,.88); z-index: 50; flex-direction: column; gap: 14px; }
+  #qrOverlay.open { display: flex; }
+  #qrBox { background: #fff; padding: 18px; border-radius: 16px; }
+  #qrBox svg { display: block; width: 240px; height: 240px; }
+  #qrOverlay p { color: #c9d1d9; font-size: .9rem; text-align: center; max-width: 300px; }
+  #qrUrl { color: #38bdf8; font-size: .75rem; word-break: break-all; text-align: center; max-width: 320px; }
+  @media (max-width: 600px) {
+    #legend { font-size: .66rem; padding: 7px 10px; }
+    #hint p { font-size: .85rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🖐️ <span class="grad">Avatar Hands</span></h1>
+  <div id="mode">fingertips: —</div>
+</header>
+
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="legend">
+    👍🔥 fire<br>☝️⚡ lightning<br>🖕💧 water<br>💍❄️ ice<br>🤙🌿 nature
+  </div>
+  <div id="hint">
+    <div class="big">🔥 ⚡ 💧 ❄️ 🌿</div>
+    <p>Show your hand to the camera —<br>each fingertip channels a different <b>element</b>.<br>Spread your fingers to bend them all.</p>
+    <button class="primary" id="btnStart">📷 Start camera</button>
+    <button id="btnDemo">🎬 Try demo pattern (no camera)</button>
+    <div class="keys">
+      <span>🖐 spread fingers = full power</span><span>⏺️ record your bending</span><span>📱 QR = play on phone</span>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btnRecord" disabled>⏺️ Record</button>
+  <button id="btnQR">📱 Open on phone</button>
+  <a id="download" style="display:none"></a>
+</div>
+
+<div id="qrOverlay">
+  <div id="qrBox"></div>
+  <p>Scan with your phone —<br>your fingertips become elemental 📱</p>
+  <div id="qrUrl"></div>
+  <button id="btnQRClose">✕ Close</button>
+</div>
+
+<footer>Avatar Hands · part of <a href="https://github.com/cafermutluozkan/Create-with-AI">Create with AI</a> · 100% in your browser</footer>
+
+<script type="module">
+const TEST = new URLSearchParams(location.search).has('test');
+const $ = s => document.querySelector(s);
+const canvas = $('#gl'), video = $('#cam'), hint = $('#hint'), modeEl = $('#mode'),
+      btnRecord = $('#btnRecord');
+
+/* ------------------------------------------------ state */
+const S = {
+  source: null, running: false,
+  tips: Array.from({length:10}, ()=>[0.5,0.5]),   // aspect-corrected uv space
+  dirs: Array.from({length:10}, ()=>[0,-1]),
+  on:   new Array(10).fill(0),
+  tipsT: Array.from({length:10}, ()=>[0.5,0.5]),  // targets
+  dirsT: Array.from({length:10}, ()=>[0,-1]),
+  onT:  new Array(10).fill(0),
+  frames: 0, t0: performance.now(),
+};
+window.__STATE__ = S;
+window.__READY__ = false;
+window.render_state_to_text = () => {
+  const n = S.onT.filter(v=>v>.5).length;
+  return `tips_active=${n} on0=${S.on[0].toFixed(2)} frames=${S.frames} running=${S.running}`;
+};
+
+/* ------------------------------------------------ WebGL */
+const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
+const VERT = `
+attribute vec2 p; varying vec2 v_uv;
+void main(){ v_uv = p*0.5+0.5; v_uv.x = 1.0 - v_uv.x; gl_Position = vec4(p,0.,1.); }`;
+const FRAG = `
+precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D tex;
+uniform float time;
+uniform float aspect;
+uniform vec2 tips[10];
+uniform vec2 dirs[10];
+uniform float on[10];
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){
+  vec2 i=floor(p), f=fract(p);
+  f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+             mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x), f.y);
+}
+float fbm(vec2 p){
+  float v=0.0, a=0.5;
+  for(int i=0;i<4;i++){ v+=a*noise(p); p*=2.1; a*=0.5; }
+  return v;
+}
+float segDist(vec2 p, vec2 a, vec2 b){
+  vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-6),0.,1.);
+  return length(pa-ba*h);
+}
+/* element renderers — all in aspect-corrected space */
+vec3 fire(vec2 rel, vec2 dir, float t){
+  float along = dot(rel, dir);
+  float perp  = dot(rel, vec2(-dir.y, dir.x));
+  if(along < -0.01 || along > 0.30) return vec3(0.0);
+  float width = 0.045*(1.0 - along/0.30) + 0.004;
+  float body = 1.0 - smoothstep(0.0, width, abs(perp));
+  float n = fbm(vec2(perp*40.0, along*9.0 - t*4.5));
+  float flick = 0.7 + 0.5*n;
+  float fadeTip = 1.0 - smoothstep(0.05, 0.30, along + (n-0.5)*0.08);
+  float baseGlow = exp(-length(rel)*30.0)*0.9;
+  float I = body*fadeTip*flick + baseGlow;
+  vec3 col = mix(vec3(1.0,0.85,0.25), vec3(1.0,0.35,0.05), clamp(along*6.0,0.,1.));
+  return col * I;
+}
+vec3 lightning(vec2 rel, vec2 tip, vec2 dir, float t, float seed){
+  float L = 0.28;
+  float j1 = (noise(vec2(t*22.0, seed))-0.5)*0.10;
+  float j2 = (noise(vec2(t*22.0, seed+9.0))-0.5)*0.14;
+  vec2 pv = vec2(-dir.y, dir.x);
+  vec2 a = tip;
+  vec2 m = tip + dir*(L*0.5) + pv*j1;
+  vec2 b = tip + dir*L       + pv*j2;
+  float d = min(segDist(tip+rel, a, m), segDist(tip+rel, m, b));
+  float flick = step(0.25, hash(vec2(floor(t*14.0), seed)));
+  float core = 0.0025/(d+0.002);
+  float halo = 0.010/(d+0.010)*0.35;
+  return (vec3(0.65,0.8,1.0)*halo + vec3(0.9,0.97,1.0)*core) * flick * 0.8;
+}
+vec3 water(vec2 rel, float t){
+  float r = length(rel);
+  if(r > 0.22) return vec3(0.0);
+  float rings = sin(r*90.0 - t*8.0)*0.5+0.5;
+  float ringMask = (1.0 - smoothstep(0.0, 0.22, r)) * smoothstep(0.0, 0.02, r);
+  vec2 dripP = vec2(rel.x + sin(rel.y*40.0+t)*0.01, fract(rel.y*8.0 - t*0.9));
+  float drip = (1.0 - smoothstep(0.0, 0.35, abs(dripP.y-0.5))) * (1.0 - smoothstep(0.0,0.05,abs(rel.x))) * step(0.03, rel.y);
+  float glow = exp(-r*24.0)*0.5;
+  return vec3(0.15,0.55,1.0)*(rings*ringMask*0.8 + drip*0.9 + glow*1.2);
+}
+vec3 ice(vec2 rel, float t, float seed){
+  float r = length(rel);
+  if(r > 0.20) return vec3(0.0);
+  float halo = exp(-r*20.0)*0.55;
+  vec2 cell = floor((rel+10.0)*90.0);
+  float tw = step(0.965, hash(cell + floor(t*4.0) + seed));
+  float sparkle = tw * (1.0 - smoothstep(0.0, 0.18, r));
+  return vec3(0.65,0.9,1.0)*halo + vec3(1.0)*sparkle;
+}
+vec3 nature(vec2 rel, float t, float seed){
+  float r = length(rel);
+  if(r > 0.24) return vec3(0.0);
+  float ang = atan(rel.y, rel.x);
+  float spiral = noise(vec2(ang*2.0 + t*1.2 + seed, r*30.0 - t*2.0));
+  float leaves = smoothstep(0.58, 0.82, spiral) * (1.0 - smoothstep(0.0, 0.24, r));
+  float glow = exp(-r*20.0)*0.85;
+  return vec3(0.25,0.9,0.35)*(leaves*1.25 + glow);
+}
+void main(){
+  vec2 uv = v_uv;
+  vec3 col = texture2D(tex, uv).rgb;
+  col += (hash(uv*vec2(1920.,1080.)+time)-0.5)*0.04;      // subtle grain
+
+  vec2 uvA = vec2(uv.x*aspect, uv.y);
+  for(int i=0;i<10;i++){
+    if(on[i] < 0.01) continue;
+    vec2 tip = tips[i];
+    if(distance(uvA, tip) > 0.35) continue;
+    vec2 rel = uvA - tip;
+    int el = i - (i/5)*5;             // i % 5
+    vec3 fx = vec3(0.0);
+    if(el==0)      fx = fire(rel, dirs[i], time);
+    else if(el==1) fx = lightning(rel, tip, dirs[i], time, float(i));
+    else if(el==2) fx = water(rel, time);
+    else if(el==3) fx = ice(rel, time, float(i));
+    else           fx = nature(rel, time, float(i));
+    col += fx * on[i];
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function shader(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error('SHADER ERROR:', gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+gl.linkProgram(prog); gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const locP = gl.getAttribLocation(prog,'p');
+gl.enableVertexAttribArray(locP); gl.vertexAttribPointer(locP,2,gl.FLOAT,false,0,0);
+const U = Object.fromEntries(['tex','time','aspect','tips','dirs','on']
+  .map(n=>[n, gl.getUniformLocation(prog,n)]));
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+const tex0 = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex0);
+[gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
+[gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR));
+
+/* ------------------------------------------------ demo pattern (also ?test=1 source) */
+const demo = document.createElement('canvas'); demo.width = 960; demo.height = 720;
+const dctx = demo.getContext('2d');
+function paintDemo(t){
+  const g = dctx.createLinearGradient(0,0,0,720);
+  g.addColorStop(0,'#10151f'); g.addColorStop(1,'#1d2635');
+  dctx.fillStyle = g; dctx.fillRect(0,0,960,720);
+  dctx.strokeStyle = 'rgba(120,150,190,.12)'; dctx.lineWidth = 1;
+  for(let x=0;x<960;x+=60){ dctx.beginPath(); dctx.moveTo(x,0); dctx.lineTo(x,720); dctx.stroke(); }
+  for(let y=0;y<720;y+=60){ dctx.beginPath(); dctx.moveTo(0,y); dctx.lineTo(960,y); dctx.stroke(); }
+  dctx.fillStyle = 'rgba(230,237,243,.9)'; dctx.font = 'bold 52px system-ui'; dctx.textAlign='center';
+  dctx.fillText('AVATAR HANDS', 480, 620);
+}
+
+/* ------------------------------------------------ synthetic hand for ?test=1 */
+const TIP_IDX=[4,8,12,16,20], PIP_IDX=[3,6,10,14,18];
+function syntheticHands(t){
+  const cx=.5+Math.cos(t*.5)*.12, cy=.52+Math.sin(t*.7)*.08;
+  const spread = .16+.03*Math.sin(t*1.3);
+  const mk=(x,y)=>[x,y];
+  const h=[];
+  for(let i=0;i<21;i++) h[i]=mk(cx,cy+.15);
+  const baseA = -Math.PI/2;
+  TIP_IDX.forEach((tipI,k)=>{
+    const a = baseA + (k-2)*0.42;
+    const tx = cx+Math.cos(a)*spread, ty = cy+Math.sin(a)*spread;
+    h[tipI]=mk(tx,ty);
+    h[PIP_IDX[k]]=mk(cx+Math.cos(a)*spread*.6, cy+Math.sin(a)*spread*.6);
+  });
+  return [h];
+}
+
+/* ------------------------------------------------ MediaPipe (real mode) */
+let landmarker=null, lastVideoTime=-1;
+async function initLandmarker(){
+  const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+  const files = await vision.FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  landmarker = await vision.HandLandmarker.createFromOptions(files, {
+    baseOptions:{ modelAssetPath:
+      'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+      delegate:'GPU' },
+    runningMode:'VIDEO', numHands:2 });
+}
+function detectHands(){
+  if(!landmarker || video.readyState<2 || video.currentTime===lastVideoTime) return S._hands=[];
+  lastVideoTime = video.currentTime;
+  const res = landmarker.detectForVideo(video, performance.now());
+  return (res.landmarks||[]).map(h=>h.map(l=>[1-l.x, l.y]));
+}
+
+/* ------------------------------------------------ fingertip update */
+function updateTips(hands, aspect){
+  for(let i=0;i<10;i++) S.onT[i]=0;
+  hands.slice(0,2).forEach((h,hi)=>{
+    TIP_IDX.forEach((tipI,f)=>{
+      const i = hi*5+f;
+      const tip=h[tipI], pip=h[PIP_IDX[f]];
+      S.tipsT[i]=[tip[0]*aspect, tip[1]];
+      let dx=(tip[0]-pip[0])*aspect, dy=tip[1]-pip[1];
+      const len=Math.hypot(dx,dy)||1; S.dirsT[i]=[dx/len, dy/len];
+      S.onT[i]=1;
+    });
+  });
+  // smooth
+  for(let i=0;i<10;i++){
+    S.on[i] += (S.onT[i]-S.on[i])*.2;
+    if(S.onT[i]>.5){
+      S.tips[i][0]+= (S.tipsT[i][0]-S.tips[i][0])*.45;
+      S.tips[i][1]+= (S.tipsT[i][1]-S.tips[i][1])*.45;
+      S.dirs[i][0]+= (S.dirsT[i][0]-S.dirs[i][0])*.4;
+      S.dirs[i][1]+= (S.dirsT[i][1]-S.dirs[i][1])*.4;
+    }
+  }
+  const n=S.onT.filter(v=>v>.5).length;
+  modeEl.textContent = n ? `fingertips: ${n} charged ✨` : 'fingertips: show a hand ✋';
+}
+
+/* ------------------------------------------------ render loop */
+function sizeCanvas(){
+  const w=S.source? (S.source.videoWidth||S.source.width):960;
+  const h=S.source? (S.source.videoHeight||S.source.height):720;
+  if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; gl.viewport(0,0,w,h); }
+  return w/h;
+}
+function frame(){
+  const t=(performance.now()-S.t0)/1000;
+  if(S.running){
+    let hands=[];
+    if(TEST){ hands = syntheticHands(t); paintDemo(t); }
+    else if(S.source===demo){ paintDemo(t); hands = detectHands(); }
+    else hands = detectHands();
+
+    const aspect = sizeCanvas();
+    updateTips(hands, aspect);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,S.source);
+    gl.uniform1i(U.tex,0);
+    gl.uniform1f(U.time,t);
+    gl.uniform1f(U.aspect,aspect);
+    gl.uniform2fv(U.tips,S.tips.flat());
+    gl.uniform2fv(U.dirs,S.dirs.flat());
+    gl.uniform1fv(U.on,S.on);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    S.frames++;
+    if(!window.__READY__) window.__READY__=true;
+  }
+}
+
+/* ------------------------------------------------ controls */
+$('#btnStart').onclick = async ()=>{
+  try{
+    if(!TEST) await initLandmarker();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:'user', width:{ideal:960}, height:{ideal:720} }, audio:false });
+    video.srcObject=stream; await video.play();
+    S.source=video; S.running=true; hint.classList.add('hidden');
+    btnRecord.disabled=false;
+  }catch(e){ alert('Camera error: '+e.message); }
+};
+$('#btnDemo').onclick = async ()=>{
+  if(!TEST) await initLandmarker().catch(()=>{});
+  S.source=demo; S.running=true; hint.classList.add('hidden');
+  btnRecord.disabled=false;
+};
+
+/* recording */
+let rec=null, chunks=[];
+btnRecord.onclick = ()=>{
+  if(rec && rec.state==='recording'){ rec.stop(); return; }
+  const stream = canvas.captureStream(30);
+  const mime = ['video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  rec = new MediaRecorder(stream,{mimeType:mime||undefined});
+  chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=()=>{
+    const ext=mime.includes('mp4')?'mp4':'webm';
+    const a=$('#download');
+    a.href=URL.createObjectURL(new Blob(chunks,{type:mime}));
+    a.download=`avatar-hands.${ext}`; a.click();
+    btnRecord.textContent='⏺️ Record'; btnRecord.classList.remove('rec');
+  };
+  rec.start(); btnRecord.textContent='⏹️ Stop & save'; btnRecord.classList.add('rec');
+};
+
+/* QR hand-off */
+$('#btnQR').onclick = ()=>{
+  const url = location.origin + location.pathname;
+  const box = $('#qrBox'); box.innerHTML='';
+  try{ const qr=qrcode(0,'M'); qr.addData(url); qr.make();
+       box.innerHTML=qr.createSvgTag({cellSize:6, margin:0, scalable:true}); }
+  catch(e){ box.textContent=url; }
+  $('#qrUrl').textContent=url;
+  $('#qrOverlay').classList.add('open');
+};
+$('#btnQRClose').onclick = ()=> $('#qrOverlay').classList.remove('open');
+$('#qrOverlay').onclick = e=>{ if(e.target.id==='qrOverlay') $('#qrOverlay').classList.remove('open'); };
+
+/* ------------------------------------------------ boot */
+if(TEST){ S.source=demo; S.running=true; hint.classList.add('hidden'); btnRecord.disabled=false; }
+else modeEl.textContent='fingertips: press start ✋';
+const pump = TEST ? (fn)=>setTimeout(fn,33) : requestAnimationFrame;
+(function loop(){ frame(); pump(loop); })();
+window.step = ms => new Promise(r=>setTimeout(r,ms));
+</script>
+</body>
+</html>
