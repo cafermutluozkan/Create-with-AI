@@ -17,20 +17,14 @@ Inspired by (but not a copy of) the finger-frame concept. Portal Lens goes furth
 | 🎤 **Voice (bonus)** | **Sound Paint** — your voice recolors the scene *(v1.1)* | Audio-reactive shader |
 | ⏺️ | **Record & Share** — one-tap MP4/WebM export, TikTok/Reels ready | The viral engine |
 | 📱 | **Open on phone** — QR button on desktop, scan & play on mobile | Zero friction |
-| 📱 | **Open on phone** — QR button on desktop, scan & play on mobile | Zero friction |
 
-## The three doors
+## Browser experience
 
-| Door | Approach |
-|---|---|
-| 🌐 **Web** | MediaPipe Hand Landmarker + WebGL shaders — runs on phones, zero install |
-| 📓 **Notebook** | Clip → video-to-video restyle with open models (LTX-Video / Wan2.1) on free Kaggle/Colab GPU |
-| 💻 **Local** | Same pipeline as Python CLI — batch, offline, frame-accurate H.264 |
+MediaPipe Hand Landmarker and WebGL shaders power a zero-install camera experience with a camera-safe demo mode and mobile QR handoff.
 
 ## Roadmap
 
-- [ ] `web/` v0.1 — camera + hand tracking + **Liquid Warp** + **Portal Window** + record
+- [x] `web/` v0.1 — camera + hand tracking + **Liquid Warp** + **Portal Window** + record
+- [x] Browser demo with camera-safe fallback
+- [x] Desktop-to-mobile QR handoff
 - [ ] `web/` v1.1 — Time Scrape, Depth Burst, Sound Paint
-- [ ] `cli/` — track → restyle → composite → export (OpenCV + ffmpeg)
-- [ ] `notebook/` — video-to-video restyle on free GPU
-- [ ] Demo video + screenshots

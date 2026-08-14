@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Avatar Hands — elemental fingertips | Create with AI</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
@@ -340,7 +340,7 @@ function frame(){
   if(S.running){
     let hands=[];
     if(TEST){ hands = syntheticHands(t); paintDemo(t); }
-    else if(S.source===demo){ paintDemo(t); hands = detectHands(); }
+    else if(S.source===demo){ paintDemo(t); hands = syntheticHands(t); }
     else hands = detectHands();
 
     const aspect = sizeCanvas();
@@ -371,10 +371,9 @@ $('#btnStart').onclick = async ()=>{
     btnRecord.disabled=false;
   }catch(e){ alert('Camera error: '+e.message); }
 };
-$('#btnDemo').onclick = async ()=>{
-  if(!TEST) await initLandmarker().catch(()=>{});
+$('#btnDemo').onclick = ()=>{
   S.source=demo; S.running=true; hint.classList.add('hidden');
-  btnRecord.disabled=false;
+  btnRecord.disabled=!('MediaRecorder' in window && canvas.captureStream);
 };
 
 /* recording */

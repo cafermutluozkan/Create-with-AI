@@ -1,122 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Create with AI — run AI anywhere</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create with AI — browser-first creative tools</title>
 <style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: #0d1117; color: #e6edf3;
-    line-height: 1.6; min-height: 100vh;
-  }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
-  header { text-align: center; margin-bottom: 3rem; }
-  h1 { font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: -.02em; }
-  h1 .grad { background: linear-gradient(90deg,#58a6ff,#bc8cff,#f778ba);
-             -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .tagline { color: #8b949e; margin-top: .75rem; font-size: 1.05rem; }
-  .doors { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 1rem; margin: 2.5rem 0; }
-  .door { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 1.25rem; }
-  .door h3 { font-size: 1rem; margin-bottom: .4rem; }
-  .door p { color: #8b949e; font-size: .88rem; }
-  h2 { margin: 2.5rem 0 1rem; font-size: 1.3rem; }
-  .project { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
-             padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
-  .project h3 { font-size: 1.1rem; }
-  .project p { color: #8b949e; font-size: .92rem; margin: .4rem 0 .9rem; }
-  .badges { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .badge { font-size: .82rem; padding: .35rem .8rem; border-radius: 999px;
-           text-decoration: none; border: 1px solid #30363d; color: #c9d1d9;
-           background: #21262d; transition: .15s; }
-  .badge:hover { border-color: #58a6ff; color: #58a6ff; }
-  .badge.soon { opacity: .45; pointer-events: none; }
-  footer { text-align: center; color: #6e7681; font-size: .85rem; margin-top: 3.5rem; }
-  footer a { color: #58a6ff; text-decoration: none; }
+:root{color-scheme:dark;--bg:#090b10;--panel:#11151d;--line:#28303c;--text:#f3f5f7;--muted:#8d98a8;--cyan:#65d9ff;--violet:#a78bfa;--coral:#ff806f}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#1b1d38 0,#090b10 42%);color:var(--text);font:15px/1.6 Inter,ui-sans-serif,system-ui,sans-serif}.shell{max-width:1080px;margin:auto;padding:28px 22px 64px}a{color:inherit;text-decoration:none}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px}.brand{font-weight:700;letter-spacing:.04em}.brand span{color:var(--cyan)}.top-link{color:var(--muted);font-size:13px}.hero{padding:74px 0 54px;max-width:780px}.eyebrow{color:var(--cyan);font-size:12px;letter-spacing:.16em;text-transform:uppercase}.hero h1{font-size:clamp(42px,8vw,82px);line-height:.98;letter-spacing:-.055em;margin:18px 0}.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--cyan),var(--violet),var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:18px;max-width:650px}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}.button{min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-weight:650}.button.primary{background:var(--text);color:#090b10;border-color:var(--text)}.section-head{display:flex;justify-content:space-between;align-items:end;margin:34px 0 16px}.section-head h2{font-size:24px;margin:0;letter-spacing:-.03em}.section-head p{color:var(--muted);margin:0;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{position:relative;min-height:220px;display:flex;flex-direction:column;justify-content:space-between;padding:22px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,rgba(20,25,34,.96),rgba(12,15,22,.96));overflow:hidden}.card:after{content:"";position:absolute;width:180px;height:180px;right:-70px;top:-80px;border-radius:50%;background:var(--glow,#29415b);opacity:.22;filter:blur(30px)}.card>*{position:relative;z-index:1}.card h3{font-size:21px;margin:0 0 8px;letter-spacing:-.03em}.card p{color:var(--muted);margin:0;max-width:470px}.meta{display:flex;justify-content:space-between;align-items:center;margin-top:24px;color:var(--muted);font-size:12px}.launch{color:var(--text);font-weight:700}.prism{--glow:#6b5cff}.upside{--glow:#9f2538}.avatar{--glow:#2ea878}.orb{--glow:#bd6c25}.parallax{--glow:#257399}.note{margin-top:18px;color:var(--muted);font-size:13px}.footer{border-top:1px solid var(--line);margin-top:54px;padding-top:18px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}@media(max-width:720px){.shell{padding:20px 16px 44px}.hero{padding:58px 0 36px}.hero p{font-size:16px}.grid{grid-template-columns:1fr}.top-link{display:none}.card{min-height:190px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>🎨 <span class="grad">Create with AI</span></h1>
-    <p class="tagline">AI projects you can run anywhere — browser, free GPU notebook, or your own PC. Even on your phone.</p>
-  </header>
-
-  <div class="doors">
-    <div class="door"><h3>🌐 Web Demo</h3><p>Runs right in your browser via MediaPipe, Transformers.js, ONNX &amp; WebGPU. Free &amp; instant.</p></div>
-    <div class="door"><h3>📓 Notebook</h3><p>Heavy models on free Kaggle / Colab / Lightning AI GPUs. One click, zero setup.</p></div>
-    <div class="door"><h3>💻 Local</h3><p>Python CLI for batch work, offline use and full privacy on your own machine.</p></div>
-  </div>
-
-  <h2>🚀 Projects</h2>
-
-  <div class="project">
-    <h3>🌀 Portal Lens</h3>
-    <p>A camera that speaks gestures — make a fist and the world bends like jelly, frame with both hands and a portal opens inside. Records straight to MP4/WebM for your next viral clip.</p>
-    <div class="badges">
-      <a class="badge" href="./projects/portal-lens/web/">🌐 Web Demo — try it live</a>
-      <span class="badge" style="opacity:.7">📱 QR hand-off built in</span>
-      <span class="badge soon">📓 Notebook — coming soon</span>
-      <span class="badge soon">💻 Local CLI — coming soon</span>
-    </div>
-  </div>
-
-  <div class="project">
-    <h3>✨ Particle Orb</h3>
-    <p>Control 20,000 glowing particles with your bare hand — open palm scatters them, fist crushes them into a ball. Sphere, heart, cube &amp; spiral shapes.</p>
-    <div class="badges">
-      <a class="badge" href="./projects/particle-orb/web/">🌐 Web Demo — try it live</a>
-    </div>
-  </div>
-
-  <div class="project">
-    <h3>🧊 Face Parallax Wallpaper</h3>
-    <p>A multi-layer 3D wireframe room that parallaxes as you move your head — like looking through a window into another room.</p>
-    <div class="badges">
-      <a class="badge" href="./projects/face-parallax-wallpaper/web/">🌐 Web Demo — try it live</a>
-    </div>
-  </div>
-
-  <div class="project">
-    <h3>🔦 Upside Down Cam</h3>
-    <p>Raise both hands and hold — a gate rips open and your room decays into the Upside Down: creeping vines, drifting spores, red lightning. Wave a hand fast to escape back.</p>
-    <div class="badges">
-      <a class="badge" href="./projects/upside-down-cam/web/">🌐 Web Demo — try it live</a>
-      <span class="badge" style="opacity:.7">🙌 gesture-triggered</span>
-    </div>
-  </div>
-
-  <div class="project">
-    <h3>🖐️ Avatar Hands</h3>
-    <p>Each fingertip channels an element — thumb spits fire, index crackles lightning, middle ripples water, ring frosts ice, pinky grows nature. Both hands = 10 emitters.</p>
-    <div class="badges">
-      <a class="badge" href="./projects/avatar-hands/web/">🌐 Web Demo — try it live</a>
-    </div>
-  </div>
-
-  <div class="project">
-    <h3>🎨 AI Restyle</h3>
-    <p>Upload a short clip and get it back as anime, claymation, 3D animation or watercolor — free GPU video-to-video (Wan2.1-VACE), no paid API.</p>
-    <div class="badges">
-      <a class="badge" href="https://github.com/cafermutluozkan/Create-with-AI/tree/main/projects/ai-restyle">📓 Notebook — Kaggle / Colab</a>
-    </div>
-  </div>
-
-  <div class="project">
-    <h3>➕ Your project here?</h3>
-    <p>This is an open collection. Fork the repo, copy a template, and ship your own three-door AI project.</p>
-    <div class="badges">
-      <a class="badge" href="https://github.com/cafermutluozkan/Create-with-AI">⭐ Star on GitHub</a>
-      <a class="badge" href="https://github.com/cafermutluozkan/free-ai-notebooks">📓 Free AI Notebooks</a>
-    </div>
-  </div>
-
-  <footer>
-    Built with ❤️ by <a href="https://github.com/cafermutluozkan">@cafermutluozkan</a> · MIT License ·
-    Hosted free on GitHub Pages
-  </footer>
-</div>
+<main class="shell">
+<header class="top"><a class="brand" href=".">CREATE <span>WITH AI</span></a><a class="top-link" href="https://github.com/cafermutluozkan/Create-with-AI">View source ↗</a></header>
+<section class="hero"><div class="eyebrow">Browser-first creative tools</div><h1>Make the camera<br><em>feel impossible.</em></h1><p>Gesture, face and shader experiments designed to run instantly on desktop or mobile. No setup. Scan a QR code to move from a large screen to your phone.</p><div class="hero-actions"><a class="button primary" href="./projects/portal-lens/web/">Open Prism Frame</a><a class="button" href="#experiences">Explore experiences</a></div></section>
+<section id="experiences"><div class="section-head"><h2>Experiences</h2><p>Five browser-native experiments</p></div><div class="grid">
+<article class="card prism"><div><h3>✦ Prism Frame</h3><p>A two-hand portal with liquid warp, alternate color worlds and a camera-to-phone QR handoff.</p></div><div class="meta"><span>gesture camera</span><a class="launch" href="./projects/portal-lens/web/">Launch ↗</a></div></article>
+<article class="card upside"><div><h3>◌ Upside Down Cam</h3><p>Raise both hands to open a cinematic gate with spores, cold grading and creeping edges.</p></div><div class="meta"><span>live transformation</span><a class="launch" href="./projects/upside-down-cam/web/">Launch ↗</a></div></article>
+<article class="card avatar"><div><h3>✦ Avatar Hands</h3><p>Five fingertips, five procedural elements. Fire, lightning, water, ice and nature react in real time.</p></div><div class="meta"><span>hand effects</span><a class="launch" href="./projects/avatar-hands/web/">Launch ↗</a></div></article>
+<article class="card orb"><div><h3>◉ Particle Orb</h3><p>Shape and push a glowing particle sculpture with your palm and fist.</p></div><div class="meta"><span>3D interaction</span><a class="launch" href="./projects/particle-orb/web/">Launch ↗</a></div></article>
+<article class="card parallax"><div><h3>▧ Face Parallax</h3><p>Look around a wireframe room that follows your head position like a digital window.</p></div><div class="meta"><span>face tracking</span><a class="launch" href="./projects/face-parallax-wallpaper/web/">Launch ↗</a></div></article>
+</div><p class="note">Every experience includes a camera-safe demo mode, mobile-friendly controls and a QR handoff where relevant.</p></section>
+<footer class="footer"><span>MIT · built by <a href="https://github.com/cafermutluozkan">@cafermutluozkan</a></span><span>Hosted on GitHub Pages</span></footer>
+</main>
 </body>
 </html>

@@ -22,4 +22,4 @@
 
 MediaPipe Hand Landmarker (5 fingertips + direction per finger) → one WebGL fragment shader with five procedural element renderers (fbm flames, jittered bolt segments, ripple rings, hash sparkles, spiral noise). Single-file static site.
 
-📓 **Coming soon:** feed your clip into [AI Restyle](../ai-restyle/) for a full cinematic look on free GPUs.
+🌐 **Web-first:** use the camera-safe demo or open the experience on your phone with QR.

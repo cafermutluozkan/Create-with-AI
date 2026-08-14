@@ -1,96 +1,49 @@
-# 🎨 Create with AI
+# Create with AI
 
-**A growing collection of AI projects you can run anywhere — in your browser, on free GPU notebooks, or locally on your PC. Even on your phone.**
+**A curated collection of browser-first AI experiences.**
 
-Every project ships with three doors in:
+Create with AI is a web-only playground for expressive camera, hand, face and shader experiments. Every experience opens instantly in a browser, works on desktop and mobile, and includes a QR handoff so a desktop session can move to a phone in one scan.
 
-| | Where | What runs there | Cost |
-|---|---|---|---|
-| 🌐 | **Web Demo** (GitHub Pages) | Small/medium models — via MediaPipe, Transformers.js, ONNX Runtime Web, WebGPU | Free, instant |
-| 📓 | **Notebook** (Kaggle · Colab · Lightning AI) | Heavy models — video, 12B+ LLMs, image gen | Free GPU tier |
-| 💻 | **Local** (Python CLI / app) | Batch work, offline use, privacy | Your hardware |
+## Live collection
 
-No paid servers. No lock-in. Fork it, learn from it, build on it.
-
----
-
-## 🚀 Projects
-
-| Project | What it does | 🌐 Web | 📓 Notebook | 💻 Local |
-|---|---|---|---|---|
-| 🌀 **Portal Lens** | A camera that speaks gestures — fist = liquid warp, two-hand frame = portal window, one-tap recording, 📱 QR hand-off to phone | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/) | *coming soon* | *coming soon* |
-| ✨ **Particle Orb** | Control 20k glowing particles with your bare hand — open palm pushes, fist pulls. Sphere/heart/cube/spiral shapes | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/particle-orb/web/) | — | — |
-| 🔦 **Upside Down Cam** | Raise both hands — your world decays into the Upside Down: creeping vines, drifting spores, red lightning. Wave to escape | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/upside-down-cam/web/) | — | — |
-| 🖐️ **Avatar Hands** | Each fingertip channels an element — 🔥 fire, ⚡ lightning, 💧 water, ❄️ ice, 🌿 nature | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/avatar-hands/web/) | — | — |
-| 🎨 **AI Restyle** | Upload a clip, get it back as anime/claymation/3D — Wan2.1-VACE video-to-video | — | [Kaggle/Colab](projects/ai-restyle/notebook/ai-restyle.ipynb) | — |
-| 🧊 **Face Parallax Wallpaper** | Multi-layer 3D wireframe room that parallaxes with your head movement | [Demo](https://cafermutluozkan.github.io/Create-with-AI/projects/face-parallax-wallpaper/web/) | — | — |
-
-> 💡 Every demo has a **📱 Open on phone** QR button — scan it on desktop, play on mobile. No typing URLs.
-
-## 🗺️ Roadmap — what's next
-
-| # | Project / feature | Status |
+| Experience | What it is | Open |
 |---|---|---|
-| 1 | 🌀 **Portal Lens v1.1** — 🤏 Time Scrape, 🖐️ Depth Burst, 🎤 Sound Paint modes | planned |
-| 2 | 🔦 **Upside Down Cam v1.1** — 🎬 clip mode + restyle via AI Restyle notebook | v0.1 live ✅ |
-| 3 | 🎨 **AI Restyle notebook** — VACE video-to-video on free GPU | live ✅ (field-test pending) |
-| 4 | 🖐️ **Avatar Hands v1.1** — gesture-switch elements, two-hand combos | v0.1 live ✅ |
-| 5 | 🎭 **AI Photobooth** — browser face filters + notebook-grade style transfer | idea |
+| **Prism Frame** | A gesture-controlled portal camera: bend the image with a fist, compose a two-hand frame, and reveal an alternate color world inside it. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/) |
+| **Upside Down Cam** | Raise both hands to transform a live scene with cold grading, spores, creeping edges and a cinematic gate transition. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/upside-down-cam/web/) |
+| **Avatar Hands** | Five fingertips, five procedural elements: fire, lightning, water, ice and nature. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/avatar-hands/web/) |
+| **Particle Orb** | A hand-controlled 3D particle sculpture with shape presets and force fields. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/particle-orb/web/) |
+| **Face Parallax** | A responsive wireframe room that shifts with your head position. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/face-parallax-wallpaper/web/) |
 
-> More projects on the way. Got an idea? [Open an issue](../../issues) or send a PR!
+## Product principles
 
----
+- **Browser first:** no install, account or local setup for the public experiences.
+- **Mobile ready:** camera permissions, touch-sized controls and QR handoff are part of the flow.
+- **Original effects:** references inform interaction patterns; the visual language and effect systems are built for this collection.
+- **Private by default:** camera frames stay in the browser unless a future experience explicitly says otherwise.
 
-## 🧭 How to use a project
+## A typical flow
 
-Each project lives under [`projects/`](projects/) and follows the same layout:
+1. Open an experience from the collection.
+2. Choose **Try demo** to preview without a camera, or start the camera.
+3. Use the gesture or touch control shown in the scene.
+4. On desktop, open **QR / phone** to continue on a mobile device.
+5. Record the result when the experience supports capture.
 
+## Project structure
+
+```text
+projects/<experience>/
+├── README.md
+└── web/
+    └── index.html
 ```
-projects/<project-name>/
-├── README.md      ← what it does + launch badges
-├── web/           ← static site (open with any static server / GitHub Pages)
-├── notebook/      ← .ipynb for Kaggle / Colab / Lightning AI
-└── cli/           ← Python scripts for local & batch use
-```
 
-1. **Just want to try it?** Click the 🌐 Web badge — it runs in your browser, works on mobile too.
-2. **Want the heavy model?** Click 📓 Kaggle/Colab — free GPU, one click, no setup.
-3. **Want it offline?** Run the 💻 Python CLI on your own machine.
+The repository keeps earlier experiments and source stubs for history, but they are not part of the public product navigation. The public surface is web-only.
 
----
+## Contributing
 
-## 🧱 Templates
+Add a focused browser experience under `projects/<experience>/web/`, include a demo mode, responsive camera flow, inline error state, and a QR handoff. Keep the first screen usable rather than explanatory.
 
-New projects are bootstrapped from [`templates/`](templates/):
+## License
 
-- [`templates/project-readme.md`](templates/project-readme.md) — standard project page with badge blocks
-- [`templates/notebook-template.ipynb`](templates/) — notebook skeleton with GPU check, Gradio UI pattern, OOM guard *(coming soon)*
-
----
-
-## 🛠️ Tech stack per door
-
-| Door | Common tools |
-|---|---|
-| 🌐 Web | MediaPipe · Transformers.js · ONNX Runtime Web · WebGPU · vanilla JS |
-| 📓 Notebook | PyTorch · Gradio · Wan2GP/mmgp · diffusers |
-| 💻 Local | Python · OpenCV · ffmpeg · Gradio |
-
----
-
-## 🤝 Contributing
-
-1. Fork the repo
-2. `cp -r templates/ projects/my-new-project` and fill it in
-3. Add your project to the table above
-4. Open a Pull Request
-
-Keep it free to run. Keep every door (web 📓 💻) open where possible.
-
-## 📜 License
-
-MIT — see [LICENSE](LICENSE).
-
----
-
-*Built with ❤️ by [@cafermutluozkan](https://github.com/cafermutluozkan) — also see [free-ai-notebooks](https://github.com/cafermutluozkan/free-ai-notebooks), the free-GPU notebook collection.*
+MIT. See [LICENSE](LICENSE).

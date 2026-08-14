@@ -322,7 +322,7 @@ class App {
      * Called when face is lost
      */
     onFaceLost() {
-        console.log('❌ Face lost');
+        if (this.renderer3D && this.isRunning) this.renderer3D.updateFromFacePosition(null);
 
         const faceStatus = document.getElementById('face-status');
         if (faceStatus) {
