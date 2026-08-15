@@ -1,30 +1,33 @@
-# 🌀 Portal Lens
+# 🌀 Prism Frame
 
-> A camera that speaks gestures — every hand move opens a different universe.
+> Bend the camera with a fist, then open a styled world inside a two-hand frame.
 
-**Status:** 🚧 v0.1 — first project of *Create with AI*.
+[![Web Demo](https://img.shields.io/badge/🌐_Web_Demo-Open-blue)](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/)
 
-Inspired by (but not a copy of) the finger-frame concept. Portal Lens goes further: instead of a single gesture, it reads a **gesture language** — each move triggers its own original effect.
+The visible product name is **Prism Frame**. The repository path remains `projects/portal-lens/` for compatibility with existing links and deployments.
 
-## The gesture language
+## Gestures and modes
 
-| Gesture | Effect | Why it's fresh |
-|---|---|---|
-| ✊ **Fist (grab & drag)** | **Liquid Warp** — grab the image like jelly and bend it | Nobody has it |
-| ✌️ **Two-hand frame** | **Portal Window** — a restyled world inside your finger frame | Familiar hook, but free (no paid API) |
-| 🤏 **Pinch drag** | **Time Scrape** — rewind the last seconds, leave echo trails *(v1.1)* | Temporal effect, new |
-| 🖐️ **Open palm** | **Depth Burst** — pin-art / 3D particles leap out *(v1.1)* | Depth + gesture combo, first |
-| 🎤 **Voice (bonus)** | **Sound Paint** — your voice recolors the scene *(v1.1)* | Audio-reactive shader |
-| ⏺️ | **Record & Share** — one-tap MP4/WebM export, TikTok/Reels ready | The viral engine |
-| 📱 | **Open on phone** — QR button on desktop, scan & play on mobile | Zero friction |
+| Input | Effect |
+|---|---|
+| ✊ **Fist and drag** | Grabs the image and bends it with a liquid warp |
+| ✌️ **Two-hand frame** | Opens a four-corner portal between both hands |
+| ◇ **Prism** | Faceted spectral color treatment inside the frame |
+| ☁ **Aurora** | Flowing atmospheric color treatment inside the frame |
+| ✦ **Rift** | High-energy alternate-world treatment inside the frame |
+| ⏺️ **Record** | Saves the rendered canvas as MP4 or WebM when supported |
+| 📱 **Open on phone** | Generates a QR hand-off for mobile use |
 
-## Browser experience
+## Tracking and demo
 
-MediaPipe Hand Landmarker and WebGL shaders power a zero-install camera experience with a camera-safe demo mode and mobile QR handoff.
+Frame corners are smoothed to reduce jitter. The last valid frame is held through brief tracking dropout, then fades only after the hold window, keeping the portal stable instead of blinking off immediately.
 
-## Roadmap
+**Try demo pattern** needs no camera. Its deterministic cycle demonstrates fist warp first, then holds a two-hand frame while rotating through Prism, Aurora and Rift. Manual mode selection overrides the demo cycle.
 
-- [x] `web/` v0.1 — camera + hand tracking + **Liquid Warp** + **Portal Window** + record
-- [x] Browser demo with camera-safe fallback
-- [x] Desktop-to-mobile QR handoff
-- [ ] `web/` v1.1 — Time Scrape, Depth Burst, Sound Paint
+## Reliability
+
+MediaPipe Hand Landmarker tracks up to two hands, tries GPU acceleration first and falls back to CPU. Camera preflight, permission and model failures are reported inline; unavailable WebGL disables startup with guidance. Recording is enabled only when `MediaRecorder` and canvas capture are supported, and QR generation falls back to displaying the destination URL.
+
+## Tech
+
+MediaPipe Hand Landmarker + a single WebGL shader for liquid warp and three portal treatments. Single-file static site, zero build step.

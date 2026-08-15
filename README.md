@@ -8,9 +8,9 @@ Create with AI is a web-only playground for expressive camera, hand, face and sh
 
 | Experience | What it is | Open |
 |---|---|---|
-| **Prism Frame** | A gesture-controlled portal camera: bend the image with a fist, compose a two-hand frame, and reveal an alternate color world inside it. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/) |
+| **Prism Frame** | A gesture-controlled portal camera: bend the image with a fist, compose a two-hand frame, and choose Prism, Aurora or Rift inside it. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/portal-lens/web/) |
 | **Upside Down Cam** | Raise both hands to transform a live scene with cold grading, spores, creeping edges and a cinematic gate transition. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/upside-down-cam/web/) |
-| **Avatar Hands** | Five fingertips, five procedural elements: fire, lightning, water, ice and nature. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/avatar-hands/web/) |
+| **Avatar Hands** | Select Fire, Lightning, Water, Ice or Nature and emit it from each tracked index fingertip. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/avatar-hands/web/) |
 | **Particle Orb** | A hand-controlled 3D particle sculpture with shape presets and force fields. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/particle-orb/web/) |
 | **Face Parallax** | A responsive wireframe room that shifts with your head position. | [Launch](https://cafermutluozkan.github.io/Create-with-AI/projects/face-parallax-wallpaper/web/) |
 

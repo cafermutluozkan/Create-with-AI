@@ -32,7 +32,10 @@
   #hint .big { font-size: 2rem; }
   #hint p { color: #c9d1d9; font-size: .95rem; max-width: 420px; }
   #hint .keys { display: flex; gap: 18px; font-size: .78rem; color: #8b949e; flex-wrap: wrap; justify-content: center; }
-  #controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 14px 0 22px; }
+  #controls { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; padding:10px 0 22px; }
+  #modeSelector { display:flex; gap:7px; flex-wrap:wrap; justify-content:center; padding:12px 10px 0; }
+  .mode-btn { min-height:38px; padding:.42rem .78rem; font-size:.78rem; }
+  .mode-btn.active { border-color:#8bdcff; color:#fff; background:#182b42; box-shadow:0 0 18px rgba(88,166,255,.22); }
   button {
     font: inherit; font-size: .9rem; cursor: pointer; min-height: 44px;
     background: #141a25; color: #f3f5f7; border: 1px solid #30384a;
@@ -52,6 +55,11 @@
   #qrBox svg { display: block; width: 240px; height: 240px; }
   #qrOverlay p { color: #c9d1d9; font-size: .9rem; text-align: center; max-width: 300px; }
   #qrUrl { color: #58a6ff; font-size: .75rem; word-break: break-all; text-align: center; max-width: 320px; }
+  @media(max-width:600px){
+    header{padding:10px 12px 7px} #gesture{min-width:0;font-size:.68rem}
+    #stage{border-radius:0} #modeSelector{gap:5px;padding-top:8px}
+    .mode-btn{flex:1 1 28%;padding:.38rem .5rem} #controls{padding:8px 8px 14px}
+  }
 </style>
 </head>
 <body>
@@ -75,6 +83,11 @@
   </div>
 </div>
 
+<div id="modeSelector" role="group" aria-label="Frame world mode">
+  <button class="mode-btn active" data-mode="0" aria-pressed="true">◇ Prism</button>
+  <button class="mode-btn" data-mode="1" aria-pressed="false">☁ Aurora</button>
+  <button class="mode-btn" data-mode="2" aria-pressed="false">✦ Rift</button>
+</div>
 <div id="controls">
   <button id="btnRecord" disabled>⏺️ Record</button>
   <button id="btnQR">📱 Open on phone</button>
@@ -101,18 +114,22 @@ const S = {
   running: false,
   hands: [],               // latest landmark sets (normalized 0..1, x mirrored)
   grab: { active:false, ax:.5, ay:.5, dx:0, dy:0, tx:0, ty:0, fade:0 },
-  portal: { on:false, q:[[0,0],[0,0],[0,0],[0,0]], fade:0 },
+  portal: { on:false, q:[[0,0],[0,0],[0,0],[0,0]], fade:0, lastGood:-99 },
+  mode: 0, manualMode:false, lastFrameT:-99, frameAge:99,
   gesture: '—',
   frames: 0, t0: performance.now(),
 };
 window.__STATE__ = S;
 window.__READY__ = false;
-window.render_state_to_text = () =>
-  `gesture=${S.gesture} grab=${S.grab.active} drag=(${S.grab.dx.toFixed(3)},${S.grab.dy.toFixed(3)}) ` +
-  `portal=${S.portal.fade.toFixed(2)} frames=${S.frames} running=${S.running}`;
+window.render_state_to_text = () => JSON.stringify({
+  gesture:S.gesture, mode:['Prism','Aurora','Rift'][S.mode], grab:S.grab.active,
+  portal:Number(S.portal.fade.toFixed(2)), frameAge:Number(S.frameAge.toFixed(2)),
+  frames:S.frames, running:S.running
+});
 
 /* ------------------------------------------------ WebGL setup */
-const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
+let gl=null;
+try { gl=canvas.getContext('webgl',{preserveDrawingBuffer:true,antialias:true}); } catch(error) {}
 if(!gl){
   hint.querySelector('p').innerHTML = '<b>WebGL is unavailable on this device.</b><br>Try a newer browser or enable hardware acceleration.';
   $('#btnStart').disabled=true;
@@ -127,7 +144,19 @@ varying vec2 v_uv;
 uniform sampler2D tex;
 uniform float time;
 uniform vec2 grab; uniform vec2 drag; uniform float warpFade;
-uniform vec2 pq[4]; uniform float portalFade;
+uniform vec2 pq[4]; uniform float portalFade; uniform float portalMode;
+
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*noise(p); p*=2.1; a*=.5; } return v; }
+float spores(vec2 uv,float t){
+  vec2 p=uv*18.; p.y+=t*.32; vec2 id=floor(p), f=fract(p)-.5;
+  vec2 o=vec2(hash(id)-.5,hash(id+8.3)-.5)*.7;
+  return (1.-smoothstep(0.,.075,length(f-o)))*step(.58,hash(id+3.1));
+}
 
 float segDist(vec2 p, vec2 a, vec2 b){
   vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);
@@ -161,15 +190,34 @@ void main(){
     float dMin = min(min(segDist(uv,pq[0],pq[1]),segDist(uv,pq[1],pq[2])),
                      min(segDist(uv,pq[2],pq[3]),segDist(uv,pq[3],pq[0])));
     if(inQuad(uv)){
-      vec2 puv = c + (uv-c)*0.92;                 // slight zoom inside
-      vec3 pc = texture2D(tex, puv).rgb;
-      pc = hueShift(pc, 2.1)*(1.18);              // otherworldly tint
-      pc += vec3(0.06*sin(time*3.0 + (uv.x+uv.y)*40.0));   // shimmer
-      col = mix(col, pc, portalFade);
+      vec2 puv = c + (uv-c)*.92;
+      vec3 pc;
+      if(portalMode < .5){
+        float split=.012+warpFade*.006;
+        pc=vec3(texture2D(tex,puv+vec2(split,0.)).r,texture2D(tex,puv).g,texture2D(tex,puv-vec2(split,0.)).b);
+        pc=hueShift(pc,1.45)+vec3(.05*sin(time*4.+uv.y*35.));
+      } else if(portalMode < 1.5){
+        float flow=fbm(puv*5.+vec2(time*.12,-time*.18));
+        float bands=.5+.5*sin((puv.y+flow*.18+time*.08)*28.);
+        pc=hueShift(texture2D(tex,puv).rgb,.75+flow*.8);
+        pc=mix(pc,vec3(.12,.72,1.)+vec3(.35,.15,.5)*flow,bands*.52);
+        pc+=vec3(.04,.12,.18)*flow;
+      } else {
+        float edge=min(min(puv.x,1.-puv.x),min(puv.y,1.-puv.y));
+        float vine=fbm(puv*7.+vec2(0.,time*.08));
+        float growth=1.-smoothstep(.03,.22,edge+vine*.05);
+        float storm=step(.72,noise(vec2(time*18.,puv.y*4.)));
+        float cold=dot(texture2D(tex,puv).rgb,vec3(.299,.587,.114));
+        pc=mix(vec3(cold*.25,cold*.42,cold*.78),vec3(.015,.025,.055),growth*.8);
+        pc+=vec3(.55,.78,1.)*spores(puv,time)*(1.-growth);
+        pc+=vec3(1.,.16,.08)*storm*(1.-smoothstep(.02,.12,edge));
+        pc*=1.-smoothstep(.25,.82,length(puv-.5))*.45;
+      }
+      col=mix(col,pc,portalFade);
     }
-    float dash = step(0.5, fract(dMin*0.0 + (uv.x+uv.y)*22.0 - time*2.0));
-    vec3 borderCol = mix(vec3(1.0), vec3(0.42,0.72,1.0), dash);
-    col = mix(col, borderCol, portalFade * (1.0 - smoothstep(0.002,0.006,dMin)));
+    float dash = step(.5,fract((uv.x+uv.y)*22.-time*2.));
+    vec3 borderCol = portalMode<1.5 ? mix(vec3(1.),vec3(.42,.72,1.),dash) : mix(vec3(.8,.95,1.),vec3(.75,.12,.08),dash);
+    col=mix(col,borderCol,portalFade*(1.-smoothstep(.002,.006,dMin)));
     for(int i=0;i<4;i++){
       float cd = distance(uv, pq[i]);
       float pulse = 0.010 + 0.004*sin(time*4.0+float(i));
@@ -190,7 +238,7 @@ if(gl){
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
   const locP = gl.getAttribLocation(prog,'p');
   gl.enableVertexAttribArray(locP); gl.vertexAttribPointer(locP,2,gl.FLOAT,false,0,0);
-  U = Object.fromEntries(['tex','time','grab','drag','warpFade','pq','portalFade']
+  U = Object.fromEntries(['tex','time','grab','drag','warpFade','pq','portalFade','portalMode']
     .map(n=>[n, gl.getUniformLocation(prog,n)]));
   tex0 = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex0);
@@ -214,7 +262,7 @@ function paintDemo(t){
     dctx.fillStyle = `hsla(${(i*40+t*30)%360},90%,62%,.85)`; dctx.fill();
   }
   dctx.fillStyle = 'rgba(255,255,255,.9)'; dctx.font = 'bold 64px system-ui';
-  dctx.textAlign='center'; dctx.fillText('PORTAL LENS', 480, 376);
+  dctx.textAlign='center'; dctx.fillText('PRISM FRAME', 480, 376);
 }
 
 /* ------------------------------------------------ synthetic landmarks for ?test=1 */
@@ -230,7 +278,7 @@ function syntheticHands(t){
     fist[i]=mk(palm[0]+Math.cos(i*1.7)*0.04, wrist[1]-off);
   }
   fist[9]=mk(cx,cy+.02); // middle mcp = grab point
-  if((t%8)<4.5) return [fist];                    // 4.5s fist-drag
+  if((t%16)<4.0) return [fist];                   // fist warp, then a long frame showcase
   const openHand=(wx,wy)=>{                       // spread hand: no curled fingers
     const w=mk(wx,wy), h=[w];
     for(let i=1;i<21;i++) h[i]=mk(wx+Math.cos(i*1.7)*0.05, wy-([6,10,14,18].includes(i)?0.16:0.30));
@@ -269,7 +317,8 @@ function detectHands(){
 
 /* ------------------------------------------------ gesture reading */
 const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-function readGestures(){
+const quadArea=q=>Math.abs(q.reduce((sum,p,i)=>sum+p[0]*q[(i+1)%4][1]-q[(i+1)%4][0]*p[1],0))*.5;
+function readGestures(t){
   const H=S.hands;
   let fistHand=null, framePts=null;
   for(const h of H){
@@ -281,9 +330,12 @@ function readGestures(){
   const corners=[];
   for(const h of H) if(d2(h[4],h[8])<0.085) corners.push([h[4],h[8]]);
   if(corners.length===2 && !fistHand){
-    corners.sort((a,b)=>a[0][0]-b[0][0]);
-    framePts=[corners[0][0],corners[0][1],corners[1][1],corners[1][0]];
+    corners.sort((a,b)=>((a[0][0]+a[1][0])-(b[0][0]+b[1][0])));
+    const candidate=[corners[0][0],corners[0][1],corners[1][1],corners[1][0]];
+    const jump=S.portal.lastGood<0 ? 0 : candidate.reduce((sum,p,i)=>sum+d2(p,S.portal.q[i]),0)/4;
+    if(quadArea(candidate)>.012 && jump<.32){ framePts=candidate; S.portal.lastGood=t; }
   }
+  S.frameAge=Math.max(0,t-S.portal.lastGood);
 
   /* state: warp */
   if(fistHand){
@@ -300,10 +352,11 @@ function readGestures(){
   /* state: portal */
   if(framePts){
     const lerp=(a,b,t)=>a+(b-a)*t;
-    for(let i=0;i<4;i++){ S.portal.q[i][0]=lerp(S.portal.q[i][0],framePts[i][0],.3);
-                          S.portal.q[i][1]=lerp(S.portal.q[i][1],framePts[i][1],.3); }
+    const smoothing=S.frameAge<.08?.28:.18;
+    for(let i=0;i<4;i++){ S.portal.q[i][0]=lerp(S.portal.q[i][0],framePts[i][0],smoothing);
+                          S.portal.q[i][1]=lerp(S.portal.q[i][1],framePts[i][1],smoothing); }
     S.portal.fade=Math.min(1,S.portal.fade+.1);
-  } else S.portal.fade*=0.92;
+  } else if(S.frameAge>.45) S.portal.fade*=0.90;
   const maxDrag=Math.hypot(S.grab.dx,S.grab.dy)*(S.grab.fade);
   S.gesture = S.portal.fade>.5?'✌️ portal open'
             : S.portal.fade>.1?'✌️ portal closing'
@@ -322,9 +375,17 @@ function sizeCanvas(){
 function frame(){
   const t=(performance.now()-S.t0)/1000;
   if(S.running){
-    if(TEST || S.source===demo){ S.hands = syntheticHands(t); paintDemo(t); }
-    else detectHands();
-    readGestures();
+    if(TEST || S.source===demo){
+      S.hands=syntheticHands(t); paintDemo(t);
+      if(!S.manualMode){
+        S.mode=Math.floor(Math.max(0,(t%16)-4)/4)%3;
+        document.querySelectorAll('.mode-btn').forEach(b=>{
+          const active=Number(b.dataset.mode)===S.mode;
+          b.classList.toggle('active',active); b.setAttribute('aria-pressed',String(active));
+        });
+      }
+    } else detectHands();
+    readGestures(t);
 
     sizeCanvas();
     gl.activeTexture(gl.TEXTURE0);
@@ -336,6 +397,7 @@ function frame(){
     gl.uniform1f(U.warpFade,S.grab.fade);
     gl.uniform2fv(U.pq,S.portal.q.flat());
     gl.uniform1f(U.portalFade,S.portal.fade);
+    gl.uniform1f(U.portalMode,S.mode);
     gl.drawArrays(gl.TRIANGLES,0,3);
     S.frames++;
     if(!window.__READY__) window.__READY__=true;
@@ -344,11 +406,29 @@ function frame(){
 }
 
 /* ------------------------------------------------ camera & controls */
+const modeNames=['Prism','Aurora','Rift'];
+document.querySelectorAll('.mode-btn').forEach(button=>{
+  button.onclick=()=>{
+    S.mode=Number(button.dataset.mode); S.manualMode=true;
+    document.querySelectorAll('.mode-btn').forEach(b=>{
+      const active=b===button; b.classList.toggle('active',active); b.setAttribute('aria-pressed',String(active));
+    });
+    gestureEl.textContent=`world: ${modeNames[S.mode]} · make a two-hand frame`;
+  };
+});
+function cameraErrorMessage(error){
+  if(!window.isSecureContext) return 'Camera access requires HTTPS or localhost.';
+  if(!navigator.mediaDevices?.getUserMedia) return 'This browser does not provide the camera API.';
+  if(error.stage==='model') return 'The hand-tracking model could not load. Check the connection, then retry.';
+  if(error.name==='NotAllowedError' || error.name==='SecurityError') return 'Camera permission was denied. Allow access in browser settings, or use Try demo.';
+  if(error.name==='NotFoundError' || error.name==='OverconstrainedError') return 'No usable camera was found on this device.';
+  return 'The camera could not start. Close other camera apps, then retry or use Try demo.';
+}
 $('#btnStart').onclick = async ()=>{
   const button=$('#btnStart'); button.disabled=true; button.textContent='Loading camera…';
   try{
-    if(!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires a secure HTTPS page.');
-    await initLandmarker();
+    if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('camera preflight');
+    try { await initLandmarker(); } catch(error) { error.stage='model'; throw error; }
     const stream = await navigator.mediaDevices.getUserMedia({
       video:{ facingMode:'user', width:{ideal:960}, height:{ideal:720} }, audio:false });
     video.srcObject=stream; await video.play();
@@ -356,7 +436,7 @@ $('#btnStart').onclick = async ()=>{
     btnRecord.disabled=!('MediaRecorder' in window && canvas.captureStream);
   }catch(e){
     button.disabled=false; button.textContent='📷 Start camera';
-    hint.querySelector('p').innerHTML='<b>Camera unavailable.</b><br>'+e.message+' Use Try demo to explore the interaction.';
+    hint.querySelector('p').innerHTML='<b>Camera unavailable.</b><br>'+cameraErrorMessage(e);
   }
 };
 $('#btnDemo').onclick = ()=>{
@@ -378,7 +458,7 @@ btnRecord.onclick = ()=>{
     const ext=mime.includes('mp4')?'mp4':'webm';
     const a=$('#download');
     a.href=URL.createObjectURL(new Blob(chunks,{type:mime}));
-    a.download=`portal-lens.${ext}`; a.click();
+    a.download=`prism-frame.${ext}`; a.click();
     btnRecord.textContent='⏺️ Record'; btnRecord.classList.remove('rec');
   };
   rec.start(); btnRecord.textContent='⏹️ Stop & save'; btnRecord.classList.add('rec');
